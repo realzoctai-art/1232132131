@@ -14,6 +14,10 @@ public final class Analysis {
         public Insight(Sev sev, String title, String tip) { this(sev, title, tip, null); }
     }
 
+    public Mode mode = Mode.SWORD;
+    public boolean auto = true;
+    public final List<String> modeReasons = new ArrayList<>();
+
     public int score;
     public String grade = "C";
     public final LinkedHashMap<String, Integer> scores = new LinkedHashMap<>();

@@ -90,7 +90,7 @@ public class RecordingsScreen extends Screen {
         Ui.text(g, font, Ui.bold(title), x + 12, y + 7, Ui.TEXT);
 
         String result = r.died ? "Lost" : (r.kills > 0 ? "Won" : "");
-        String sub = Recording.fmt(r.ticks / 20) + "  |  " + r.hitsLanded + " - " + r.hitsTaken + " hits  |  "
+        String sub = Recording.fmt(r.ticks / 20) + "  |  " + a.mode.label + "  |  " + r.hitsLanded + " - " + r.hitsTaken + " hits  |  "
             + DATE.format(new Date(r.startedAt)) + (result.isEmpty() ? "" : "  |  " + result);
         Ui.text(g, font, sub, x + 12, y + 21, Ui.MUTED);
 

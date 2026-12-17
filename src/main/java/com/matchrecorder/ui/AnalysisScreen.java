@@ -16,7 +16,7 @@ public class AnalysisScreen extends Screen {
 
     private final Screen parent;
     private final Recording r;
-    private final Analysis a;
+    private Analysis a;
     private double scroll;
     private int contentH;
 
@@ -33,6 +33,16 @@ public class AnalysisScreen extends Screen {
     @Override
     protected void init() {
         addRenderableWidget(Ui.pill(font, left(), 12, 56, 22, "< Back", b -> onClose()));
+        addRenderableWidget(new Ui.Flat(left() + panelW() - 160, 12, 160, 22, (g, px, py, pw, ph, hov) -> {
+            Ui.box(g, px, py, pw, ph, hov ? Ui.PANEL_HOVER : Ui.PANEL, hov ? Ui.ACCENT : Ui.BORDER);
+            String s = (a.auto ? "Auto: " : "Mode: ") + a.mode.label;
+            Ui.text(g, font, s, px + (pw - font.width(s)) / 2, py + (ph - font.lineHeight) / 2 + 1, Ui.TEXT);
+        }, b -> {
+            r.modeOverride = Mode.nextOverride(r.modeOverride);
+            RecordingStore.save(r);
+            a = Analyzer.analyze(r);
+            scroll = 0;
+        }));
     }
 
     @Override
@@ -97,6 +107,13 @@ public class AnalysisScreen extends Screen {
         }
         y += 86 + 10;
 
+        // ---- detected mode ----
+        String why = a.auto ? "Detected from: " + String.join(", ", a.modeReasons) + ". " : "";
+        y = card(g, x, y, w, Ui.ACCENT,
+            "Mode: " + a.mode.label + (a.auto ? " (auto-detected)" : " (picked by you)"),
+            why + "Coaching on: " + a.mode.covers + ". Wrong mode? Click the button at the top right to change it.", null);
+        y += 4;
+
         // ---- focus card ----
         Analysis.Insight top = null;
         for (Analysis.Insight i : a.insights) {
@@ -113,14 +130,7 @@ public class AnalysisScreen extends Screen {
 
         // ---- stat chips ----
         int cw = (w - 16) / 3;
-        String[][] chips = {
-            {r.hitsLanded + " - " + r.hitsTaken, "Hits landed / taken"},
-            {Math.round(r.accuracy() * 100) + "%", "Swing accuracy"},
-            {String.valueOf(r.maxCombo), "Best combo"},
-            {Math.round(r.critRate() * 100) + "%", "Crit rate"},
-            {String.format(Locale.ROOT, "%.1f", r.avgCps()), "Avg clicks / sec in fights"},
-            {String.format(Locale.ROOT, "%.1f", r.damageTaken / 2.0), "Hearts lost"},
-        };
+        String[][] chips = chips();
         for (int i = 0; i < chips.length; i++) {
             int cx = x + (i % 3) * (cw + 8);
             int cy = y + (i / 3) * 44;
@@ -163,6 +173,57 @@ public class AnalysisScreen extends Screen {
             y += shown * 13 + 12 + (r.events.size() > shown ? 13 : 0) + 10;
         }
         return y + 4;
+    }
+
+    private String[][] chips() {
+        String hits = r.hitsLanded + " - " + r.hitsTaken;
+        String hearts = String.format(Locale.ROOT, "%.1f", r.damageTaken / 2.0);
+        String accP = Math.round(r.accuracy() * 100) + "%";
+        String[] H = {hits, "Hits landed / taken"};
+        String[] L = {hearts, "Hearts lost"};
+        String[] ACC = {accP, "Swing accuracy"};
+        String[] COMBO = {String.valueOf(r.maxCombo), "Best combo"};
+        String[] CRIT = {Math.round(r.critRate() * 100) + "%", "Crit rate"};
+        String[] CPS = {String.format(Locale.ROOT, "%.1f", r.avgCps()), "Avg clicks / sec in fights"};
+        String[] PEARL = {String.valueOf(r.used("Ender pearl")), "Ender pearls"};
+        String[] TOTEM = {String.valueOf(r.used("Totem pop")), "Totem pops"};
+        int heals = r.heals();
+        String[] HEAL = {String.valueOf(heals), "Healing items used"};
+        switch (a.mode) {
+            case CRYSTAL: {
+                String delay = r.crystalDelayCount > 0
+                    ? String.format(Locale.ROOT, "%.1f", (double) r.crystalDelaySum / r.crystalDelayCount) : "-";
+                return new String[][] {H, {String.valueOf(r.used("End crystal")), "Crystals placed"},
+                    {delay, "Ticks place to hit"}, TOTEM, PEARL, L};
+            }
+            case CART:
+                return new String[][] {H, {String.valueOf(r.used("TNT minecart")), "Carts placed"},
+                    {String.valueOf(r.used("Rail") + r.used("Activator rail")), "Rails placed"}, TOTEM, PEARL, L};
+            case MACE:
+                return new String[][] {H, {r.maceSmashes + " / " + r.maceHits, "Smash hits"},
+                    {String.format(Locale.ROOT, "%.1f", r.maceMaxFall), "Best fall (blocks)"},
+                    {String.valueOf(r.swapHits), "Swap hits"}, {String.valueOf(r.stunSlams), "Stun slams"}, L};
+            case SPEAR: {
+                String sp = r.spearHits > 0 ? String.format(Locale.ROOT, "%.1f", r.spearSpeedSum / r.spearHits * 20.0) : "-";
+                return new String[][] {H, {String.valueOf(r.spearHits), "Spear hits"}, {sp, "Avg hit speed (blocks/s)"}, ACC, COMBO, L};
+            }
+            case AXE:
+                return new String[][] {H, ACC, {r.shieldBreaks + " / " + r.shieldClicks, "Shield breaks"},
+                    {String.valueOf(r.stunFollowups), "Stun follow-ups"}, CPS, L};
+            case POT: {
+                int thrown = r.potsDown + r.potsAhead;
+                String down = thrown > 0 ? Math.round(100.0 * r.potsDown / thrown) + "%" : "-";
+                return new String[][] {H, {String.valueOf(r.used("Splash potion")), "Splash potions"},
+                    {down, "Thrown at feet"}, HEAL, PEARL, L};
+            }
+            case UHC:
+                return new String[][] {H, ACC, {r.used("Lava bucket") + " / " + r.used("Cobweb"), "Lava / webs placed"},
+                    {String.format(Locale.ROOT, "%.0fs", r.burnTicks / 20.0), "Time on fire"}, HEAL, L};
+            case SMP:
+                return new String[][] {H, ACC, HEAL, TOTEM, PEARL, L};
+            default:
+                return new String[][] {H, ACC, COMBO, CRIT, CPS, L};
+        }
     }
 
     private int section(GuiGraphics g, int x, int y, int w, String title, Analysis.Sev s1, Analysis.Sev s2) {

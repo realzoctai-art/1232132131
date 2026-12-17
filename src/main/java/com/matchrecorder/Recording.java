@@ -19,6 +19,24 @@ public class Recording {
     public int combatTicks, stillCombatTicks, lowHealthTicks;
     public double damageTaken, hitDistanceSum;
 
+    // --- mode scanning + mechanic counters ---
+    public String modeOverride = "";
+    public String hint = "";
+    public String armor = "";
+    public Map<String, Integer> holdTicks = new LinkedHashMap<>();
+    public Map<String, Integer> hitsByWeapon = new LinkedHashMap<>();
+    public int shieldTicks, shieldClicks, shieldBreaks, stunFollowups, swingsIntoShield, myShieldBroken, stunnedHits;
+    public int maceHits, maceSmashes, swapHits, stunSlams, spearHits;
+    public double maceMaxFall, spearSpeedSum;
+    public int crystalClicks, crystalDelayCount;
+    public long crystalDelaySum;
+    public int blocksPlaced, burnTicks, lavaTicks, webTicks, elytraTicks;
+    public int lateHeals, earlyHeals, rodCasts, potsDown, potsAhead;
+    public List<Integer> hitTicks = new ArrayList<>();
+    public List<Integer> takenTicks = new ArrayList<>();
+
+    public int used(String name) { return used.getOrDefault(name, 0); }
+
     public List<Float> health = new ArrayList<>();
     public Map<String, Integer> used = new LinkedHashMap<>();
     public List<Event> events = new ArrayList<>();
