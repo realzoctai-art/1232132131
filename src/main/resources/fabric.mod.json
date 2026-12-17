@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "matchrecorder",
+  "version": "${version}",
+  "name": "Match Recorder",
+  "description": "Press B to record a PvP match, B again to stop. Press F9 to review recordings with an analysis of your mistakes and how to improve.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.matchrecorder.MatchRecorderMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
