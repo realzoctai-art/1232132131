@@ -71,7 +71,7 @@ public final class Ui {
         }
 
         @Override
-        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        public void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             painter.paint(g, getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused());
         }
     }
